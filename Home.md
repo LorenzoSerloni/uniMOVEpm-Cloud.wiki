@@ -14,7 +14,8 @@ We hope this project will be a valuable tool for the UNIVPM team participating i
 ---
 
 ![Home Page](https://github.com/user-attachments/assets/5fbfa3d9-8a4f-4067-a02f-490275ffaed8)
-![Visualization Page](https://github.com/user-attachments/assets/705f9579-47ff-4d42-b2b0-3273afb5e973)
+<img width="1258" alt="image" src="https://github.com/user-attachments/assets/0d781302-af6e-4fd5-819c-cfe7f04f94d6" />
+
 
 This project is linked to the uniMOVEpm analytics dashboard, a web-based comprehensive analytics platform designed for monitoring and controlling autonomous vehicles in the Bosch Future Mobility Challenge. The idea behind the project is to build a modern, cloud-hosted website for visualizing and managing simulation data coming from the numerous simulation sessions in preparation for the competition, as well as for deep analysis during the competition days to improve the performance of the car. The website is built with React, TypeScript, Vite, and Chart.js.  
 Authentication is handled via AWS Cognito, and the app is ready for containerized deployment (Docker, AWS ECS).
