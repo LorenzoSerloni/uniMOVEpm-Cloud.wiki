@@ -16,7 +16,7 @@ AWS Cognito provides secure authentication, authorization, and user management. 
 - **S3 (Simple Storage Service)**
 An object storage service used to store various types of data, including files, images, and audio. S3 handles automatic scaling for both traffic and storage capacity. In this project, it was used to store and retrieve log files, which were later displayed on the frontend.
 
-Let's now break down how where the services implemented.
+Let's now break down how and why the services where used.
 ## Cognito
 As mentioned earlier, **Amazon Cognito** was used to handle authentication and authorization for interacting with the site.
 
