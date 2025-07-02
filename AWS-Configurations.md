@@ -1,5 +1,5 @@
 The backend cloud development relies on the following AWS services:
-![Architetture](https://github.com/user-attachments/assets/9124da36-cf21-4273-8599-20913d2f862e)
+![Architecture Diagram](./public/Architetture.png)
 - **AWS Lambda**
 A serverless compute service provided by Amazon. Serverless means that the service abstracts away server management and configuration, allowing for automatic scaling to handle any number of requests simultaneously. In this project, Lambda functions were used to handle API requests and interact with internal cloud services such as API Gateway and S3.
 
