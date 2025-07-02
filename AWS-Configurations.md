@@ -1,4 +1,5 @@
 <img width="701" alt="Architetture" src="https://github.com/user-attachments/assets/6694222e-1188-453b-967a-e29a78c5dcb6" />
+
 The backend cloud development relies on the following AWS services:
 
 - **AWS Lambda**
