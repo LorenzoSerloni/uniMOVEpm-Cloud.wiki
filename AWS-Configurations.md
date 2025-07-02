@@ -1,11 +1,12 @@
 The backend cloud development relies on the following AWS services:
-
+![Architetture](https://github.com/user-attachments/assets/9124da36-cf21-4273-8599-20913d2f862e)
 - **AWS Lambda**
 A serverless compute service provided by Amazon. Serverless means that the service abstracts away server management and configuration, allowing for automatic scaling to handle any number of requests simultaneously. In this project, Lambda functions were used to handle API requests and interact with internal cloud services such as API Gateway and S3.
 
 - **API Gateway**
-A service that enables the creation and publishing of secure APIs for the public internet. API Gateway handled the traffic by forwarding HTTP requests directly to specific Lambda functions, which acted as proxies for the APIs.
+A service that enables the creation and publishing 
 
+of secure APIs for the public internet. API Gateway handled the traffic by forwarding HTTP requests directly to specific Lambda functions, which acted as proxies for the APIs.
 - **Lightsail**
 A simpler alternative to hosted virtual machines, Lightsail provides pre-configured virtual private servers (VPS) that can easily integrate with container registries for quick website hosting. It offers low, predictable pricing and straightforward configuration.
 
