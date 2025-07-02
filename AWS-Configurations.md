@@ -1,4 +1,3 @@
-# AWS Configuration
 The backend cloud development relies on the following AWS services:
 
 - **AWS Lambda**
