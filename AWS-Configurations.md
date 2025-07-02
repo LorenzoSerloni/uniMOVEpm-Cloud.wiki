@@ -78,51 +78,9 @@ For example, here is the policy attached to the Lambda function responsible for 
 ```
 All policies in this project share a similar structure, differing only in the specific values under the **Action** and **Resource** fields, tailored to the needs of each Lambda function.
 
-Beyond policies, Lambda functions often require external libraries that are not part of the Python standard library. To include these, we use Lambda **layers**. A layer is a read-only ZIP folder containing libraries, binaries, or other dependencies. When attached to a Lambda function, it provides access to everything inside the layer.
+Beyond policies, Lambda functions often require external libraries that are not part of the Python standard library. To include these, we use Lambda **Layers**. A Layer is a read-only ZIP folder containing libraries, binaries, or other dependencies. When attached to a Lambda function, it provides access to everything inside the layer.
 
-For example, here is a snippet of Python code used in a **Lambda** function that inserts files into the **S3 Bucket**:
-``` python
-import json
-import boto3
-from datetime import datetime
-from zoneinfo import ZoneInfo
-from requests_toolbelt.multipart import decoder
-
-s3 = boto3.client("s3")
-
-def lambda_handler(event, context):
-    cors_headers = {
-        "Access-Control-Allow-Origin": "<Lightsail public url>",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-        "Access-Control-Allow-Methods": "OPTIONS, GET",
-        "Access-Control-Allow-Credentials": "true"
-    }
-    bucket_name = "esame-architetture-bucket"
-    body = event['body']
-    if not body:
-        return {
-            "statusCode": 400,
-            "headers": cors_headers,
-            "body": "No body provided"
-        }
-    row_body = body.encode('utf-8')
-    headers = event['headers']
-    content_type = headers.get("Content-Type")
-    multipart_data = decoder.MultipartDecoder(row_body, content_type)
-    part = multipart_data.parts[0]
-    now = datetime.now(ZoneInfo("Europe/Rome")).replace(microsecond=0)
-    date = now.strftime("%d-%m-%Y")
-    time = now.strftime("%H-%M-%S")
-    file_name = f"{date}/{time}.csv"
-    s3.put_object(Bucket=bucket_name, Key=file_name, Body=part.content, ContentType="text/csv")
-    return {
-        "statusCode": 200,
-        "headers": cors_headers,
-        "body": f"File inserted at {file_name}"
-    }
-```
-
-Notice that this code uses the `requests_toolbelt` library to handle multipart file decoding. Since this library is not included in Python's standard packages, it is provided through a Lambda layer attached to the function.
+For example, when handling files to insert them in the S3 Bucket we used the `requests_toolbelt` library to handle multipart file decoding. Since this library is not included in Python's standard packages, it was provided through a Lambda layer attached to the function.
 
 Let's now take a look at all the different lambda function implementations:
 - **Health check function**
@@ -253,6 +211,50 @@ def lambda_handler(event, context):
     }
 ```
 
+- **Insert file function**
+``` python
+import json
+import boto3
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from requests_toolbelt.multipart import decoder
+
+
+s3 = boto3.client("s3")
+
+def lambda_handler(event, context):
+    cors_headers = {
+        "Access-Control-Allow-Origin": "<Lightsail public url>",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "OPTIONS, GET",
+        "Access-Control-Allow-Credentials": "true"
+    }
+    bucket_name = "esame-architetture-bucket"
+    body = event['body']
+    if not body:
+        return {
+            "statusCode": 400,
+            "headers": cors_headers,
+            "body": "No body provided"
+        }
+    row_body = body.encode('utf-8')
+    headers = event['headers']
+    content_type = headers.get("Content-Type")
+    multipart_data = decoder.MultipartDecoder(row_body, content_type)
+    part = multipart_data.parts[0]
+    now = datetime.now(ZoneInfo("Europe/Rome")).replace(microsecond=0)
+    date = now.strftime("%d-%m-%Y")
+    time = now.strftime("%H-%M-%S")
+    file_name = f"{date}/{time}.csv"
+    s3.put_object(Bucket=bucket_name, Key=file_name, Body=part.content, ContentType="text/csv")
+    return {
+        "statusCode": 200,
+        "headers": cors_headers,
+        "body": f"File inserted at {file_name}"
+    }
+    
+```
+
 - **Remove file function**
 ``` python
 import json
@@ -297,7 +299,7 @@ def lambda_handler(event, context):
 
 We use Lambda functions as proxies for the API Gateways because this allows us to directly access the query parameters embedded in the requested URL.
 
-Since each Lambda acts as a proxy for the API endpoints, API Gateway does not handle **CORS** automatically. Therefore, we manage **CORS** manually within each Lambda function. This approach enables us to restrict accepted requests to only those coming from the Lightsail public URL.
+Since each Lambda acts as a proxy for the API endpoints, API Gateway does not handle **CORS** (Cross Origin Resource Sharing) automatically. Therefore, we manage CORS manually within each Lambda function, otherwise every call to the APIs would be rejected. This approach enables us to restrict accepted requests to only those coming from the Lightsail public URL.
 
 ## S3
 In S3 buckets, data is associated with a unique key that identifies each file, much like a filepath in a traditional file system. This allows us to organize data as if we were storing files in a normal file **tree structure**.
