@@ -7,6 +7,7 @@ A serverless compute service provided by Amazon. Serverless means that the servi
 
 - **API Gateway**
 A service that enables the creation and publishing of secure APIs for the public internet. API Gateway handled the traffic by forwarding HTTP requests directly to specific Lambda functions, which acted as proxies for the APIs.
+
 - **Lightsail**
 A simpler alternative to hosted virtual machines, Lightsail provides pre-configured virtual private servers (VPS) that can easily integrate with container registries for quick website hosting. It offers low, predictable pricing and straightforward configuration.
 
@@ -16,7 +17,7 @@ AWS Cognito provides secure authentication, authorization, and user management. 
 - **S3 (Simple Storage Service)**
 An object storage service used to store various types of data, including files, images, and audio. S3 handles automatic scaling for both traffic and storage capacity. In this project, it was used to store and retrieve log files, which were later displayed on the frontend.
 
-Let's now break down how and why the services where used.
+Let's now break down how where the services implemented.
 ## Cognito
 As mentioned earlier, **Amazon Cognito** was used to handle authentication and authorization for interacting with the site.
 
@@ -91,9 +92,10 @@ s3 = boto3.client("s3")
 
 def lambda_handler(event, context):
     cors_headers = {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "OPTIONS, POST",
-        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Origin": "<Lightsail public url>",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "OPTIONS, GET",
+        "Access-Control-Allow-Credentials": "true"
     }
     bucket_name = "esame-architetture-bucket"
     body = event['body']
@@ -121,6 +123,181 @@ def lambda_handler(event, context):
 ```
 
 Notice that this code uses the `requests_toolbelt` library to handle multipart file decoding. Since this library is not included in Python's standard packages, it is provided through a Lambda layer attached to the function.
+
+Let's now take a look at all the different lambda function implementations:
+- **Health check function**
+``` python
+import json
+
+def lambda_handler(event, context):
+    return {
+        'statusCode': 200,
+        'headers': {
+            "Access-Control-Allow-Origin": "<Lightsail public url>",
+            "Access-Control-Allow-Headers": "Content-Type, Authorization",
+            "Access-Control-Allow-Methods": "OPTIONS, GET",
+            "Access-Control-Allow-Credentials": "true"
+                },
+        'body': json.dumps('Hello from Lambda!')
+    }
+
+```
+
+- **Get names function**
+``` python
+import json
+import boto3
+
+s3 = boto3.client('s3')
+
+def lambda_handler(event, context):
+    bucket_name = 'esame-architetture-bucket'
+    query_parameters = event['queryStringParameters']
+    cors_headers = {
+        "Access-Control-Allow-Origin": "<Lightsail public url>",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "OPTIONS, GET",
+        "Access-Control-Allow-Credentials": "true"
+    }
+
+    if query_parameters is None:
+        response = s3.list_objects_v2(Bucket=bucket_name)
+        object_keys = [obj['Key'] for obj in response.get('Contents', [])]
+        temp = {}
+        for key in object_keys:
+            date = key.split('/')[0]
+            if date not in temp:
+                temp[date] = []
+            temp[date].append(key.split('/')[1])
+        res = []
+        for date in temp:
+            res.append({
+                "date": date,
+                "files": temp[date]
+            })
+        return {
+            'statusCode': 200,
+            'headers': cors_headers,
+            'body': json.dumps(res)
+        }
+
+    date = query_parameters.get('date', None) 
+
+    directory = date + "/"
+
+    response = s3.list_objects_v2(Bucket=bucket_name, Prefix=directory)
+    object_keys = [obj['Key'] for obj in response.get('Contents', [])]
+    if len(object_keys) > 0:
+        res = {
+            "date": date,
+            "files": object_keys
+        }
+        return {
+            'statusCode': 200,
+            'headers': cors_headers,
+            'body': json.dumps(res)
+        }
+    return {
+        'statusCode': 404,
+        'headers': cors_headers,
+        'body': json.dumps('No files found')
+    }
+
+```
+
+- **Get file function**
+``` python
+import json
+import boto3
+import base64
+
+s3 = boto3.client('s3')
+
+def lambda_handler(event, context):
+
+    bucket_name = "esame-architetture-bucket"
+
+    query_params = event.get("queryStringParameters", {})    
+    date = query_params.get("date", "")
+    time = query_params.get("time", "")
+    cors_headers = {
+        "Access-Control-Allow-Origin": "<Lightsail public url>",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Methods": "OPTIONS, GET",
+        "Access-Control-Allow-Credentials": "true"
+    }
+
+    key = f"{date}/{time}.csv"
+    l = s3.list_objects_v2(Bucket=bucket_name, Prefix=f"{date}/")
+    print(l)
+    for obj in l["Contents"]:
+        if obj["Key"] == key:
+            response = s3.get_object(Bucket=bucket_name, Key=key)
+            content = response['Body'].read()
+            return {
+                'statusCode': 200,
+                'headers': {
+                    'Content-Type': 'text/csv',
+                    'Content-Disposition': f'attachment; filename={key.split("/")[-1]}',
+                    "Access-Control-Allow-Origin": "*",
+                    "Access-Control-Allow-Methods": "OPTIONS,POST,GET,DELETE",
+                    "Access-Control-Allow-Headers": "Content-Type",
+                },
+                'body': content
+            }
+
+    return {
+        'statusCode': 404,
+        'headers': cors_headers,
+        'body': json.dumps('File not found')
+    }
+```
+
+- **Remove file function**
+``` python
+import json
+import boto3
+
+s3 = boto3.client("s3")
+
+def lambda_handler(event, context):
+    bucket_name = "esame-architetture-bucket"
+    body = event['body']
+    data = json.loads(body)
+    date = data['date']
+    time = data['time']
+    cors_headers = {
+    "Access-Control-Allow-Origin": "<Lightsail public url>",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "OPTIONS, GET",
+    "Access-Control-Allow-Credentials": "true"
+    }
+    if not body:
+        return {
+            "statusCode": 400,
+            "headers": cors_headers,
+            "body": "No body provided"
+        }
+
+    try:
+        s3.delete_object(Bucket=bucket_name, Key=f'{date}/{time}.csv')
+    except Exception as e:
+        return {
+            "statusCode": 404,
+            "headers": cors_headers,
+            "body": json.dumps(f'Error: {str(e)}')
+        }
+    return {
+        'statusCode': 200,
+        'headers': cors_headers,
+        'body': json.dumps(f'succesfully removed {date}/{time}.csv')
+    }
+
+```
+
+We use Lambda functions as proxies for the API Gateways because this allows us to directly access the query parameters embedded in the requested URL.
+
+Since each Lambda acts as a proxy for the API endpoints, API Gateway does not handle **CORS** automatically. Therefore, we manage **CORS** manually within each Lambda function. This approach enables us to restrict accepted requests to only those coming from the Lightsail public URL.
 
 ## S3
 In S3 buckets, data is associated with a unique key that identifies each file, much like a filepath in a traditional file system. This allows us to organize data as if we were storing files in a normal file **tree structure**.
@@ -154,4 +331,4 @@ Initially, during development, the S3 bucket policy was very permissive, allowin
 ```
 
 ## Lightsail
-We chose this service because it allows us to easily host containerized applications without the need to set up load balancers or configure multiple instances. Since we do not expect high traffic on the site, we do not require these types of scaling capabilities. What we need is a robust and straightforward way to deploy simple website containers, and this solution meets those requirements.
+Finally we chose this as a service because it allows us to easily host containerized applications without the need to set up load balancers or configure multiple instances. Since we do not expect high traffic on the site, we do not require these types of scaling capabilities. What we need is a robust and straightforward way to deploy simple website containers, and this solution meets those requirements.
