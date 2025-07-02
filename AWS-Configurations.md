@@ -127,7 +127,6 @@ In S3 buckets, data is associated with a unique key that identifies each file, m
 
 With this in mind, we decided to store files according to the following rules:
 
-- If multiple users are present in the system they can have personal directories.
 - A new folder is created for each day on which files are saved.
 - Inside the folder for a specific day, all files related to that day's tests are saved using the relative time of day as the filename. The only limitation of this approach occurs if multiple files are saved at exactly the same time by the same user. In such a case, the file saved last would overwrite the previous one. However, this situation is highly unlikely. And if it does occur, it probably means the two files contain the same piece of data.
 
