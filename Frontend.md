@@ -13,16 +13,27 @@ Main routes are defined in `src/Router.tsx`:
 
 All protected routes use a `ProtectedRoute` component that checks authentication. If the user is not authenticated, they are redirected to `/error`.
 
-**Example:**
+**Routing Logic:**
 ```tsx
-<Route
-  path="/"
-  element={
-    <ProtectedRoute>
-      <App />
-    </ProtectedRoute>
-  }
-/>
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <ProtectedRoute>
+            <App />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/visualization/:date/:title"
+        element={
+          <ProtectedRoute>
+            <Visualization />
+          </ProtectedRoute>
+        }
+      />
+      <Route path="/error" element={<ErrorPage />} />
+    </Routes>
 ```
 
 ### Login Logic
@@ -42,19 +53,102 @@ The login flow works as follows:
 4. **Logout:**  
    The logout button in the navbar clears the token from `localStorage` and redirects the user to the Cognito login page.
 
-**Relevant code:**
+**Code Implementation:**
 ```tsx
 // src/Contexts/AuthProvider.tsx
+
+// Extracts id_token from the URL hash after Cognito login redirect
 function getIdTokenFromUrl(): string | null {
-  // Extracts id_token from URL hash after Cognito login
+  const hash = window.location.hash;
+  if (!hash) return null;
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  return params.get("id_token");
 }
 
+// Decodes JWT and returns the expiration timestamp (in ms)
 function getTokenExpiration(token: string): number | null {
-  // Decodes JWT and returns expiration
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    return payload.exp ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
 }
 
-export const AuthProvider = ({ children }) => {
-  // On mount, checks for token in URL or localStorage, validates expiration,
-  // and sets up auto-logout when the token expires.
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const [idToken, setIdToken] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // On mount, check for token in URL or localStorage, validate expiration,
+  // and set up auto-logout when the token expires.
+  useEffect(() => {
+    let token = getIdTokenFromUrl();
+    if (token) {
+      // If token is in URL, store it and clear the hash
+      localStorage.setItem("id_token", token);
+      setIdToken(token);
+      window.location.hash = "";
+      // Redirect to dashboard if not already there
+      if (location.pathname !== "/") {
+        navigate("/");
+      }
+      setLoading(false);
+    } else {
+      // Otherwise, check for token in localStorage
+      token = localStorage.getItem("id_token");
+      if (token) {
+        const exp = getTokenExpiration(token);
+        // If token is expired, remove and redirect to login
+        if (exp && Date.now() > exp) {
+          localStorage.removeItem("id_token");
+          redirectToLogin();
+          return;
+        }
+        setIdToken(token);
+        setLoading(false);
+
+        // Set timeout to auto-logout when token expires
+        if (exp) {
+          const timeout = exp - Date.now();
+          if (timeout > 0) {
+            setTimeout(() => {
+              localStorage.removeItem("id_token");
+              redirectToLogin();
+            }, timeout);
+          } else {
+            localStorage.removeItem("id_token");
+            redirectToLogin();
+          }
+        }
+      } else {
+        // No token found, redirect to login
+        redirectToLogin();
+      }
+    }
+  }, []);
+
+  // Memoized context value with logout function
+  const value = useMemo(
+    () => ({
+      idToken,
+      logout: () => {
+        localStorage.removeItem("id_token");
+        redirectToLogin();
+      },
+    }),
+    [idToken]
+  );
+
+  // Show loading indicator while checking authentication
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  // Provide authentication context to children
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
+```
+
 ```
