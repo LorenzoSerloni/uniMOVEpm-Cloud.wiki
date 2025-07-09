@@ -42,10 +42,10 @@ Authentication uses **AWS Cognito**.
 The login flow works as follows:
 
 1. **Token Extraction:**  
-   On app load, the `AuthProvider` checks for an `id_token` in the URL hash (after Cognito redirects back). If found, it stores the token in `localStorage` and clears the hash.
+   On app load, the `AuthProvider` checks for an `id_token` in the URL query parameters (after Cognito redirects back). If found, it stores the token in `localStorage` to prevent the User from authenticate again if not needed.
 
 2. **Token Validation:**  
-   If no token is present in the URL, it checks `localStorage`. If a token exists, its expiration is validated. If expired, the user is redirected to the Cognito login page.
+   If no token is present in the URL, it checks `localStorage`. If a token exists, its expiration is validated. If expired, the user is redirected to the Cognito login page to get a new token.
 
 3. **ProtectedRoute:**  
    All main pages use the `ProtectedRoute` component, which checks for a valid token in the `AuthContext`. If not authenticated, the user is redirected to `/error`.
