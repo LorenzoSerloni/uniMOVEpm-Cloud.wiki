@@ -15,7 +15,7 @@ A simpler alternative to hosted virtual machines, Lightsail provides pre-configu
 AWS Cognito provides secure authentication, authorization, and user management. In this project, Cognito was essential for ensuring restricted access to cloud resources and managing user identities safely.
 
 - **S3 (Simple Storage Service)**
-An object storage service used to store various types of data, including files, images, and audio. S3 handles automatic scaling for both traffic and storage capacity. In this project, it was used to store and retrieve log files, which were later displayed on the frontend.
+An object storage service used to store various types of data, including files, images, and audio. In this project, it was used to store and retrieve log files, which were later displayed on the frontend.
 
 Let's now break down how where the services implemented.
 ## Cognito
