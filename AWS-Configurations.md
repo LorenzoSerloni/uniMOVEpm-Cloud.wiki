@@ -9,7 +9,7 @@ A serverless compute service provided by Amazon. Serverless means that the servi
 A service that enables the creation and publishing of secure APIs for the public internet. API Gateway handled the traffic by forwarding HTTP requests directly to specific Lambda functions, which acted as proxies for the APIs.
 
 - **Lightsail**
-A simpler alternative to hosted virtual machines, Lightsail provides pre-configured virtual private servers (VPS) that can easily integrate with container registries for quick website hosting. It offers low, predictable pricing and straightforward configuration.
+A simpler alternative to hosted virtual machines, Lightsail provides pre-configured virtual private servers (VPS) that can easily integrate with container registries for quick website hosting. It offers low, predictable pricing with an initial 3 months free trial period.
 
 - **Cognito**
 AWS Cognito provides secure authentication, authorization, and user management. In this project, Cognito was essential for ensuring restricted access to cloud resources and managing user identities safely.
